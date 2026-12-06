@@ -4,6 +4,7 @@ import app.ocnotes.data.local.NoteDao
 import app.ocnotes.data.local.NoteEntity
 import app.ocnotes.data.remote.NotesApi
 import app.ocnotes.data.remote.dto.CreateNoteRequest
+import app.ocnotes.data.remote.dto.NoteDto
 import app.ocnotes.data.remote.dto.SettingsResponse
 import app.ocnotes.data.remote.dto.UpdateNoteRequest
 import app.ocnotes.data.session.Session
@@ -132,6 +133,37 @@ class NotesRepository(
     suspend fun deleteNote(id: Long) {
         val current = noteDao.getByIdOnce(id) ?: return
         noteDao.upsert(current.copy(deleted = true))
+    }
+
+    suspend fun trash(): List<NoteDto> {
+        val api = currentApi() ?: throw IllegalStateException("Not logged in")
+        return try {
+            api.trash()
+        } catch (e: HttpException) {
+            throw e.authAware()
+        }
+    }
+
+    // Restores the note on the server and stores it locally in the same step:
+    // the next incremental pull only sends a stub for it, because its modified
+    // time is older than the sync watermark.
+    suspend fun restoreFromTrash(id: Long) {
+        val api = currentApi() ?: throw IllegalStateException("Not logged in")
+        try {
+            api.restoreNote(id)
+            noteDao.upsert(api.note(id).toEntity())
+        } catch (e: HttpException) {
+            throw e.authAware()
+        }
+    }
+
+    suspend fun purgeFromTrash(id: Long) {
+        val api = currentApi() ?: throw IllegalStateException("Not logged in")
+        try {
+            api.purgeNote(id)
+        } catch (e: HttpException) {
+            throw e.authAware()
+        }
     }
 
     suspend fun getNotesSettings(): SettingsResponse? = currentApi()?.settings()
