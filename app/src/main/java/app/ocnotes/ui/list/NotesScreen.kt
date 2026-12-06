@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.StarBorder
@@ -116,6 +117,7 @@ fun NotesScreen(
     logoutPendingCount: Int? = null,
     onReauthenticate: () -> Unit = {},
     onOpenSettings: () -> Unit,
+    onOpenTrash: () -> Unit,
 ) {
     val entries = remember(notes) { buildNoteList(notes) }
     var drawerOpen by rememberSaveable { mutableStateOf(false) }
@@ -265,6 +267,10 @@ fun NotesScreen(
                     DrawerItem("Todas las notas", Icons.Outlined.Schedule, counts.total, scope == NotesScope.All) { pick(NotesScope.All) }
                     DrawerItem("Favoritos", Icons.Outlined.StarBorder, counts.favorites, scope == NotesScope.Favorites) { pick(NotesScope.Favorites) }
                     DrawerItem("Sin categoría", Icons.Outlined.Folder, counts.uncategorized, scope == NotesScope.Uncategorized) { pick(NotesScope.Uncategorized) }
+                    DrawerItem("Papelera", Icons.Outlined.Delete, null, false) {
+                        drawerOpen = false
+                        onOpenTrash()
+                    }
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                         categories.forEach { c ->

@@ -42,4 +42,14 @@ interface NotesApi {
         @Path("id") id: Long,
         @Header("If-Match") etag: String,
     )
+
+    // Trash: deleted notes are kept for 30 days server-side.
+    @GET("notes/trash")
+    suspend fun trash(): List<NoteDto>
+
+    @POST("notes/{id}/restore")
+    suspend fun restoreNote(@Path("id") id: Long)
+
+    @DELETE("notes/trash/{id}")
+    suspend fun purgeNote(@Path("id") id: Long)
 }
