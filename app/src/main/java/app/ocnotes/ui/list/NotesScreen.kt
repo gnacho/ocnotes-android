@@ -66,7 +66,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -465,27 +464,22 @@ private fun SwipeableNoteCard(
     onDelete: () -> Unit,
     onClick: () -> Unit,
 ) {
-    var done by remember(note.id) { mutableStateOf(false) }
-    val state = rememberSwipeToDismissBoxState()
-    LaunchedEffect(state.currentValue) {
-        if (done) return@LaunchedEffect
-        when (state.currentValue) {
-            SwipeToDismissBoxValue.StartToEnd -> {
-                done = true
-                onToggleFavorite()
-            }
-            SwipeToDismissBoxValue.EndToStart -> {
-                done = true
-                onDelete()
-            }
-            SwipeToDismissBoxValue.Settled -> Unit
-        }
-    }
-    key(note.id, done) {
+    // Scoped to the note id so a recycled item never inherits another card's
+    // offset, and confirmValueChange returns false so the card always springs
+    // back after running the action. Without that it stayed pushed aside.
+    key(note.id) {
+        val state = rememberSwipeToDismissBoxState(
+            confirmValueChange = { value ->
+                when (value) {
+                    SwipeToDismissBoxValue.StartToEnd -> onToggleFavorite()
+                    SwipeToDismissBoxValue.EndToStart -> onDelete()
+                    SwipeToDismissBoxValue.Settled -> Unit
+                }
+                false
+            },
+        )
         SwipeToDismissBox(
             state = state,
-            enableDismissFromStartToEnd = !done,
-            enableDismissFromEndToStart = !done,
             backgroundContent = {
                 val bg = if (state.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
                     MaterialTheme.colorScheme.errorContainer
