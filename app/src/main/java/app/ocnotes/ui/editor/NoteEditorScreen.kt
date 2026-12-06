@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -355,12 +356,18 @@ private fun OverflowMenu(
         IconButton(onClick = { open = true }, modifier = Modifier.size(40.dp)) {
             Icon(Icons.Filled.MoreVert, contentDescription = "Más")
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        // The menu is anchored to the right edge, so a long label would push the
+        // panel past the screen border. Cap the width and let the label wrap.
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            modifier = Modifier.widthIn(max = 260.dp),
+            offset = androidx.compose.ui.unit.DpOffset(x = (-8).dp, y = 0.dp),
+        ) {
             DropdownMenuItem(text = { Text("Guardar") }, onClick = { open = false; onSave() })
             DropdownMenuItem(text = { Text("Cambiar nombre") }, onClick = { open = false; onRename() })
-            DropdownMenuItem(text = { Text("Categoría") }, onClick = { open = false; onCategory() })
-            DropdownMenuItem(text = { Text("Compartir") }, onClick = { open = false; onShare() })
             DropdownMenuItem(text = { Text("Mover a categoría") }, onClick = { open = false; onCategory() })
+            DropdownMenuItem(text = { Text("Compartir") }, onClick = { open = false; onShare() })
             if (canPin) {
                 DropdownMenuItem(text = { Text("Acoplar a la pantalla de inicio") }, onClick = { open = false; onPin() })
             }
