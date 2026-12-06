@@ -157,4 +157,66 @@ class NotesRepositoryTest {
 
         assertEquals(2, repo.pendingChangeCount())
     }
+    @Test
+    fun `trash returns what the server keeps`() = runTest {
+        val sessionStore = FakeSessionStore()
+        sessionStore.save(app.ocnotes.data.session.Session("https://example.com", "alice", "token"))
+        val api = FakeNotesApi().apply {
+            trashResponse = listOf(
+                NoteDto(id = 7, etag = "e7", modified = 1, title = "Old", deletedAt = 100),
+                NoteDto(id = 9, etag = "e9", modified = 2, title = "Older", deletedAt = 50),
+            )
+        }
+        val repo = repo(sessionStore = sessionStore, api = api)
+
+        val items = repo.trash()
+
+        assertEquals(listOf(7L, 9L), items.map { it.id })
+        assertEquals(100L, items.first().deletedAt)
+    }
+
+    @Test
+    fun `trash turns a 401 into an expired session`() = runTest {
+        val sessionStore = FakeSessionStore()
+        sessionStore.save(app.ocnotes.data.session.Session("https://example.com", "alice", "token"))
+        val repo = repo(sessionStore = sessionStore, api = FakeNotesApi().apply { trashErrorCode = 401 })
+
+        try {
+            repo.trash()
+            fail("expected AuthExpiredException")
+        } catch (e: AuthExpiredException) {
+            // The view model maps it to "La sesión ha caducado".
+        }
+    }
+
+    @Test
+    fun `restore brings the note back and stores it locally`() = runTest {
+        val sessionStore = FakeSessionStore()
+        sessionStore.save(app.ocnotes.data.session.Session("https://example.com", "alice", "token"))
+        val dao = FakeNoteDao()
+        val api = FakeNotesApi(
+            createdNote = NoteDto(id = 7, etag = "e7", modified = 5, title = "Back", category = "", content = "c"),
+        )
+        val repo = repo(sessionStore, dao, api)
+
+        repo.restoreFromTrash(7)
+
+        assertEquals(listOf(7L), api.restoreCalls)
+        assertEquals(listOf(7L), dao.notes.map { it.id })
+        assertEquals("Back", dao.notes.single().title)
+    }
+
+    @Test
+    fun `purge deletes the note on the server and leaves no local copy`() = runTest {
+        val sessionStore = FakeSessionStore()
+        sessionStore.save(app.ocnotes.data.session.Session("https://example.com", "alice", "token"))
+        val dao = FakeNoteDao()
+        val api = FakeNotesApi()
+        val repo = repo(sessionStore, dao, api)
+
+        repo.purgeFromTrash(7)
+
+        assertEquals(listOf(7L), api.purgeCalls)
+        assertTrue(dao.notes.isEmpty())
+    }
 }

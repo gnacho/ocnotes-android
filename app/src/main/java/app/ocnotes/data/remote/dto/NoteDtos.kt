@@ -15,6 +15,7 @@ data class NoteDto(
     val category: String? = null,
     val content: String? = null,
     val favorite: Boolean? = null,
+    val deletedAt: Long? = null,
 )
 
 @Serializable
