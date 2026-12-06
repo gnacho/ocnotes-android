@@ -42,33 +42,43 @@ fun markdownAnnotatedString(
 ): AnnotatedString {
     val builder = AnnotatedString.Builder(raw)
     for (span in parseMarkdownSpans(raw)) {
-        val spanStyle = when (val s = span.style) {
-            is MdStyle.Heading -> SpanStyle(
-                fontSize = style.base * headingMultiplier(s.level),
-                fontWeight = FontWeight.Bold,
-            )
-            MdStyle.Bold -> SpanStyle(fontWeight = FontWeight.Bold)
-            MdStyle.Italic -> SpanStyle(fontStyle = FontStyle.Italic)
-            MdStyle.BoldItalic -> SpanStyle(fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic)
-            MdStyle.Strike -> SpanStyle(textDecoration = TextDecoration.LineThrough)
-            MdStyle.Code -> SpanStyle(
-                fontFamily = FontFamily.Monospace,
-                background = style.codeBackground,
-                color = style.codeColor,
-            )
-            MdStyle.Link -> SpanStyle(color = style.linkColor, textDecoration = TextDecoration.Underline)
-        }
-        builder.addStyle(spanStyle, span.start, span.end)
+        builder.addStyle(mdSpanStyle(span.style, style), span.start, span.end)
     }
-    val q = highlightQuery.trim()
-    if (q.isNotEmpty()) {
-        var i = raw.indexOf(q, 0, ignoreCase = true)
-        while (i >= 0) {
-            builder.addStyle(SpanStyle(background = style.highlightColor), i, i + q.length)
-            i = raw.indexOf(q, i + q.length, ignoreCase = true)
-        }
-    }
+    addHighlight(builder, raw, style, highlightQuery)
     return builder.toAnnotatedString()
+}
+
+// Maps an markdown construct to its span style. Shared with the read view.
+fun mdSpanStyle(md: MdStyle, style: MarkdownStyle): SpanStyle = when (md) {
+    is MdStyle.Heading -> SpanStyle(
+        fontSize = style.base * headingMultiplier(md.level),
+        fontWeight = FontWeight.Bold,
+    )
+    MdStyle.Bold -> SpanStyle(fontWeight = FontWeight.Bold)
+    MdStyle.Italic -> SpanStyle(fontStyle = FontStyle.Italic)
+    MdStyle.BoldItalic -> SpanStyle(fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic)
+    MdStyle.Strike -> SpanStyle(textDecoration = TextDecoration.LineThrough)
+    MdStyle.Code -> SpanStyle(
+        fontFamily = FontFamily.Monospace,
+        background = style.codeBackground,
+        color = style.codeColor,
+    )
+    MdStyle.Link -> SpanStyle(color = style.linkColor, textDecoration = TextDecoration.Underline)
+}
+
+fun addHighlight(
+    builder: AnnotatedString.Builder,
+    text: String,
+    style: MarkdownStyle,
+    highlightQuery: String,
+) {
+    val q = highlightQuery.trim()
+    if (q.isEmpty()) return
+    var i = text.indexOf(q, 0, ignoreCase = true)
+    while (i >= 0) {
+        builder.addStyle(SpanStyle(background = style.highlightColor), i, i + q.length)
+        i = text.indexOf(q, i + q.length, ignoreCase = true)
+    }
 }
 
 class MarkdownVisualTransformation(
