@@ -21,7 +21,8 @@ class AppContainer(context: Context) {
         "ocnotes.db",
     ).build()
 
-    val sessionStore: SessionStore = DataStoreSessionStore(appContext)
+    private val dataStoreSessionStore = DataStoreSessionStore(appContext)
+    val sessionStore: SessionStore = dataStoreSessionStore
 
     val settingsStore: SettingsStore = DataStoreSettingsStore(appContext)
 
@@ -32,4 +33,9 @@ class AppContainer(context: Context) {
             ApiClient.create(session.baseUrl) { Credentials(session.username, session.token) }
         },
     )
+
+    // Encrypts a token left in plain text by an older version.
+    suspend fun migrateLegacyToken() {
+        dataStoreSessionStore.migrateLegacyToken()
+    }
 }
