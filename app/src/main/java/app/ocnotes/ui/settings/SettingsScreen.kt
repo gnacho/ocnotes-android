@@ -16,6 +16,7 @@ import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Key
@@ -43,16 +44,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.ocnotes.R
 import app.ocnotes.data.settings.FontSizeOption
 import app.ocnotes.data.settings.NoteOpenMode
 import app.ocnotes.data.settings.ThemeMode
+import app.ocnotes.update.UpdateUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onReauthenticate: () -> Unit) {
+fun SettingsScreen(
+    viewModel: SettingsViewModel,
+    onBack: () -> Unit,
+    onReauthenticate: () -> Unit,
+    updateState: UpdateUiState,
+    onCheckUpdates: () -> Unit,
+    onShowUpdate: () -> Unit,
+) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf<String?>(null) }
 
@@ -145,6 +156,11 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onReauthent
                 "Actualizar token",
                 "Sustituirlo sin borrar las notas",
             ) { onReauthenticate() }
+            UpdateRow(
+                state = updateState,
+                onCheck = onCheckUpdates,
+                onShowUpdate = onShowUpdate,
+            )
             Spacer(Modifier.padding(bottom = 16.dp))
         }
     }
@@ -236,6 +252,47 @@ private fun ValueRow(icon: ImageVector, title: String, value: String, onClick: (
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/**
+ * "Check for updates": asks GitHub when nothing is known, and reopens the announcement when a
+ * newer release was already found.
+ */
+@Composable
+private fun UpdateRow(state: UpdateUiState, onCheck: () -> Unit, onShowUpdate: () -> Unit) {
+    val release = state.update?.latest
+    val subtitle = when {
+        state.checking -> stringResource(R.string.update_checking)
+        state.ready != null -> stringResource(R.string.update_ready, state.ready)
+        release != null -> stringResource(R.string.update_available_row, release.version)
+        else -> null
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = !state.checking) {
+                if (release != null) onShowUpdate() else onCheck()
+            }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Icon(
+            Icons.Outlined.FileDownload,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.update_check), style = MaterialTheme.typography.bodyLarge)
+            if (subtitle != null) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
