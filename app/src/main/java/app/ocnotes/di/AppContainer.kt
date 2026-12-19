@@ -10,6 +10,16 @@ import app.ocnotes.data.session.DataStoreSessionStore
 import app.ocnotes.data.session.SessionStore
 import app.ocnotes.data.settings.DataStoreSettingsStore
 import app.ocnotes.data.settings.SettingsStore
+import app.ocnotes.update.ApkUpdateInstaller
+import app.ocnotes.update.DataStoreUpdateStore
+import app.ocnotes.update.GitHubReleases
+import app.ocnotes.update.GitHubUpdateRepository
+import app.ocnotes.update.UpdateInstaller
+import app.ocnotes.update.UpdateRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
 
 // Manual DI (no Hilt for the MVP): a single graph owned by the Application.
 class AppContainer(context: Context) {
@@ -34,8 +44,37 @@ class AppContainer(context: Context) {
         },
     )
 
+    // The updater talks to GitHub only: no credentials, no interceptors of the Notes API.
+    private val updateHttpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .build()
+    }
+
+    val updateInstaller: UpdateInstaller by lazy {
+        ApkUpdateInstaller(appContext, updateHttpClient)
+    }
+
+    val updateRepository: UpdateRepository by lazy {
+        GitHubUpdateRepository(
+            fetchReleases = {
+                withContext(Dispatchers.IO) {
+                    GitHubReleases.fetch(updateHttpClient, UPDATE_OWNER, UPDATE_REPO)
+                }
+            },
+            store = DataStoreUpdateStore(appContext),
+        )
+    }
+
     // Encrypts a token left in plain text by an older version.
     suspend fun migrateLegacyToken() {
         dataStoreSessionStore.migrateLegacyToken()
+    }
+
+    private companion object {
+        /** The repository the app's releases are published from. */
+        const val UPDATE_OWNER = "gnacho"
+        const val UPDATE_REPO = "ocnotes-android"
     }
 }

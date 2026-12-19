@@ -1,7 +1,9 @@
 package app.ocnotes
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -18,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.ocnotes.data.session.Session
@@ -36,6 +39,10 @@ import app.ocnotes.ui.login.LoginViewModel
 import app.ocnotes.ui.settings.SettingsScreen
 import app.ocnotes.ui.settings.SettingsViewModel
 import app.ocnotes.ui.theme.NotesTheme
+import app.ocnotes.update.InstallPermissionDialog
+import app.ocnotes.update.UpdateDialog
+import app.ocnotes.update.UpdateMessage
+import app.ocnotes.update.UpdateViewModel
 
 // Screen routing. -1 = list, 0 = new note, >0 = edit note by id.
 private const val SCREEN_LIST = -1L
@@ -62,6 +69,14 @@ class MainActivity : ComponentActivity() {
     }
     private val settingsViewModel: SettingsViewModel by viewModels {
         SettingsViewModel.factory(settingsStore)
+    }
+    private val updateViewModel: UpdateViewModel by viewModels {
+        val container = (application as OcnotesApplication).container
+        UpdateViewModel.factory(
+            container.updateRepository,
+            container.updateInstaller,
+            BuildConfig.VERSION_NAME,
+        )
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -144,6 +159,7 @@ class MainActivity : ComponentActivity() {
         val categories by notesViewModel.categories.collectAsStateWithLifecycle()
         val counts by notesViewModel.counts.collectAsStateWithLifecycle()
         val categoryNames = categories.map { it.name }
+        val updateState by updateViewModel.state.collectAsStateWithLifecycle()
 
         var screen by rememberSaveable { mutableStateOf(if (initialNoteId > 0) initialNoteId else SCREEN_LIST) }
         var editorKey by rememberSaveable { mutableStateOf(0L) }
@@ -157,6 +173,21 @@ class MainActivity : ComponentActivity() {
 
         BackHandler(enabled = screen != SCREEN_LIST) {
             screen = SCREEN_LIST
+        }
+
+        // Announce a newer release on start (at most once a day) and report what an
+        // on-demand check found.
+        LaunchedEffect(Unit) { updateViewModel.checkOnStart() }
+        LaunchedEffect(updateState.message) {
+            val message = updateState.message ?: return@LaunchedEffect
+            val text = when (message) {
+                UpdateMessage.UpToDate -> getString(R.string.update_up_to_date)
+                is UpdateMessage.RateLimited -> getString(R.string.update_rate_limited)
+                UpdateMessage.CheckFailed -> getString(R.string.update_check_failed)
+                UpdateMessage.DownloadFailed -> getString(R.string.update_download_failed)
+            }
+            Toast.makeText(this@MainActivity, text, Toast.LENGTH_LONG).show()
+            updateViewModel.messageShown()
         }
 
         LaunchedEffect(settings.syncIntervalMinutes, settings.backgroundSync, settings.wifiOnly) {
@@ -182,6 +213,9 @@ class MainActivity : ComponentActivity() {
                     viewModel = settingsViewModel,
                     onBack = { screen = SCREEN_LIST },
                     onReauthenticate = onReauthenticate,
+                    updateState = updateState,
+                    onCheckUpdates = updateViewModel::checkNow,
+                    onShowUpdate = updateViewModel::showAnnouncement,
                 )
                     target == SCREEN_NEW -> NoteEditorScreen(
                         viewModel = viewModel(key = "editor-$editorKey") {
@@ -249,6 +283,31 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+        }
+
+        if (updateState.update != null && !updateState.announced) {
+            UpdateDialog(
+                state = updateState,
+                onDownload = updateViewModel::download,
+                onInstall = updateViewModel::install,
+                onOpenRelease = { url ->
+                    runCatching {
+                        startActivity(
+                            Intent(Intent.ACTION_VIEW, url.toUri())
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                },
+                onLater = updateViewModel::dismissAnnouncement,
+                onSkip = updateViewModel::skip,
+                onCancelDownload = updateViewModel::cancelDownload,
+            )
+        }
+        if (updateState.needsInstallPermission) {
+            InstallPermissionDialog(
+                onAllow = updateViewModel::openInstallSettings,
+                onDismiss = updateViewModel::installPermissionHandled,
+            )
         }
     }
 }
