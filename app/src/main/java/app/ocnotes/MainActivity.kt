@@ -34,6 +34,8 @@ import app.ocnotes.ui.list.NotesCounts
 import app.ocnotes.ui.list.NotesScreen
 import app.ocnotes.ui.list.NotesViewModel
 import app.ocnotes.ui.list.CategoryCount
+import app.ocnotes.ui.trash.TrashScreen
+import app.ocnotes.ui.trash.TrashViewModel
 import app.ocnotes.ui.login.LoginScreen
 import app.ocnotes.ui.login.LoginViewModel
 import app.ocnotes.ui.settings.SettingsScreen
@@ -48,11 +50,12 @@ import app.ocnotes.update.UpdateViewModel
 private const val SCREEN_LIST = -1L
 private const val SCREEN_NEW = 0L
 private const val SCREEN_SETTINGS = -2L
+private const val SCREEN_TRASH = -3L
 
 // Screens ordered by depth, so the slide always goes the same way.
 private fun screenRank(screen: Long): Int = when {
     screen == SCREEN_LIST -> 0
-    screen == SCREEN_SETTINGS -> 1
+    screen == SCREEN_SETTINGS || screen == SCREEN_TRASH -> 1
     else -> 2
 }
 
@@ -209,7 +212,11 @@ class MainActivity : ComponentActivity() {
             label = "note-navigation",
         ) { target ->
             when {
-                target == SCREEN_SETTINGS -> SettingsScreen(
+                target == SCREEN_TRASH -> TrashScreen(
+                    viewModel = viewModel { TrashViewModel(repository) },
+                    onBack = { screen = SCREEN_LIST },
+                )
+                    target == SCREEN_SETTINGS -> SettingsScreen(
                     viewModel = settingsViewModel,
                     onBack = { screen = SCREEN_LIST },
                     onReauthenticate = onReauthenticate,
@@ -280,6 +287,7 @@ class MainActivity : ComponentActivity() {
                             logoutPendingCount = logoutPendingCount,
                             onReauthenticate = onReauthenticate,
                             onOpenSettings = { screen = SCREEN_SETTINGS },
+                            onOpenTrash = { screen = SCREEN_TRASH },
                         )
                     }
                 }

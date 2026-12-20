@@ -128,6 +128,10 @@ class FakeNotesApi(
     val createCalls = mutableListOf<CreateNoteRequest>()
     val updateCalls = mutableListOf<Triple<Long, UpdateNoteRequest, String>>()
     val deleteCalls = mutableListOf<Pair<Long, String>>()
+    var trashResponse: List<NoteDto> = emptyList()
+    var trashErrorCode: Int? = null
+    val restoreCalls = mutableListOf<Long>()
+    val purgeCalls = mutableListOf<Long>()
 
     override suspend fun settings(): SettingsResponse {
         settingsErrorCode?.let { code ->
@@ -169,6 +173,23 @@ class FakeNotesApi(
             content = body.content ?: "",
             favorite = body.favorite ?: false,
         )
+    }
+
+    override suspend fun trash(): List<NoteDto> {
+        trashErrorCode?.let { code ->
+            throw HttpException(
+                Response.error<List<NoteDto>>(code, "".toResponseBody("application/json".toMediaType()))
+            )
+        }
+        return trashResponse
+    }
+
+    override suspend fun restoreNote(id: Long) {
+        restoreCalls.add(id)
+    }
+
+    override suspend fun purgeNote(id: Long) {
+        purgeCalls.add(id)
     }
 
     override suspend fun deleteNote(id: Long, etag: String) {
