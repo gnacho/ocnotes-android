@@ -32,19 +32,32 @@ private val LINK_MD = Regex("\\[([^\\]]+)]\\([^)]*\\)")
 private val HTML_TAG = Regex("<[^>]*>")
 private val HEADING_MARKER = Regex("^\\s*#{1,6}\\s*", RegexOption.MULTILINE)
 private val BULLET_MARKER = Regex("(?m)^\\s*[-*+]\\s+")
+private val TASK_MARKER = Regex("(?m)^\\s*\\[[ xX]]\\s*")
 private val QUOTE_MARKER = Regex("(?m)^\\s*>\\s*")
 private val CODE_MARKER = Regex("`{1,3}")
 private val EMPHASIS_MARKER = Regex("\\*{1,3}|_{1,3}|~~")
 
 // Plain, single-line text for the list preview: no markdown, no HTML, no markers.
-fun plainPreview(content: String): String {
+// Nextcloud Notes keeps the title as the first line of the content, so that line
+// is dropped when it says the same as the title the card already shows in bold.
+fun plainPreview(content: String, title: String = ""): String {
     if (content.isBlank()) return ""
+    var t = content.trimStart()
+    if (title.isNotBlank()) {
+        val first = t.substringBefore('\n')
+        if (strip(first).equals(title.trim(), ignoreCase = true)) t = t.substringAfter('\n', "")
+    }
+    return strip(t)
+}
+
+private fun strip(content: String): String {
     var t = content
     t = t.replace(IMAGE_MD, "$1")
     t = t.replace(LINK_MD, "$1")
     t = t.replace(HTML_TAG, " ")
     t = t.replace(HEADING_MARKER, "")
     t = t.replace(BULLET_MARKER, "")
+    t = t.replace(TASK_MARKER, "")
     t = t.replace(QUOTE_MARKER, "")
     t = t.replace(CODE_MARKER, "")
     t = t.replace(EMPHASIS_MARKER, "")

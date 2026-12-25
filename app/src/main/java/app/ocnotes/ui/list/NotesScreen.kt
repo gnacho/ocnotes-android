@@ -587,7 +587,7 @@ private fun NoteCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                val preview = plainPreview(note.content)
+                val preview = plainPreview(note.content, note.title)
                 if (preview.isNotEmpty() || note.category.isNotBlank()) {
                     Spacer(Modifier.height(2.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -646,7 +646,7 @@ private fun GridNoteCard(
                     )
                 }
             }
-            val preview = plainPreview(note.content)
+            val preview = plainPreview(note.content, note.title)
             if (preview.isNotEmpty()) {
                 Spacer(Modifier.height(2.dp))
                 Text(
