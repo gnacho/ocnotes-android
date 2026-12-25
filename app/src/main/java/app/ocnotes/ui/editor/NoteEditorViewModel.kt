@@ -3,6 +3,7 @@ package app.ocnotes.ui.editor
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.ocnotes.data.repo.NotesRepository
+import app.ocnotes.ui.UiError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -31,7 +32,7 @@ class NoteEditorViewModel(
     private val _searchQuery = MutableStateFlow("")
     private val _busy = MutableStateFlow(false)
     private val _closed = MutableStateFlow(false)
-    private val _error = MutableStateFlow<String?>(null)
+    private val _error = MutableStateFlow<UiError?>(null)
 
     val title: StateFlow<String> = _title
     val content: StateFlow<String> = _content
@@ -42,7 +43,7 @@ class NoteEditorViewModel(
     val searchQuery: StateFlow<String> = _searchQuery
     val busy: StateFlow<Boolean> = _busy
     val closed: StateFlow<Boolean> = _closed
-    val error: StateFlow<String?> = _error
+    val error: StateFlow<UiError?> = _error
 
     init {
         reload()
@@ -122,7 +123,7 @@ class NoteEditorViewModel(
                 }
                 if (close) _closed.value = true
             } catch (e: Exception) {
-                _error.value = e.message ?: "Save failed"
+                _error.value = UiError.SaveFailed(e.message)
             } finally {
                 _busy.value = false
             }
@@ -138,7 +139,7 @@ class NoteEditorViewModel(
                 repository.deleteNote(id)
                 _closed.value = true
             } catch (e: Exception) {
-                _error.value = e.message ?: "Delete failed"
+                _error.value = UiError.DeleteFailed(e.message)
             } finally {
                 _busy.value = false
             }

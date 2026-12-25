@@ -23,10 +23,11 @@ class NoteListModelTest {
         LocalDate.of(y, m, d).atTime(12, 0).atZone(zone).toEpochSecond()
 
     @Test
-    fun `card date is day and short month`() {
-        assertEquals("20 jun", formatCardDate(secs(2026, 6, 20), zone))
-        assertEquals("24 abr", formatCardDate(secs(2026, 4, 24), zone))
-        assertEquals("14 dic", formatCardDate(secs(2026, 12, 14), zone))
+    fun `card date is the local calendar day`() {
+        assertEquals(LocalDate.of(2026, 6, 20), cardDate(secs(2026, 6, 20), zone))
+        assertEquals(LocalDate.of(2026, 12, 14), cardDate(secs(2026, 12, 14), zone))
+        val lateUtc = LocalDate.of(2026, 4, 24).atTime(23, 30).atZone(zone).toEpochSecond()
+        assertEquals(LocalDate.of(2026, 4, 25), cardDate(lateUtc, ZoneId.of("Europe/Madrid")))
     }
 
     @Test
@@ -54,12 +55,12 @@ class NoteListModelTest {
         assertEquals(
             listOf(
                 NoteListEntry.Card(fav),
-                NoteListEntry.Header("Hoy"), NoteListEntry.Card(hoy),
-                NoteListEntry.Header("Ayer"), NoteListEntry.Card(ayer),
-                NoteListEntry.Header("Esta semana"), NoteListEntry.Card(estaSemana),
-                NoteListEntry.Header("La semana pasada"), NoteListEntry.Card(semanaPasada),
-                NoteListEntry.Header("El mes pasado"), NoteListEntry.Card(mesPasado),
-                NoteListEntry.Header("septiembre de 2026"), NoteListEntry.Card(septiembre),
+                NoteListEntry.Header(DateSection.Today), NoteListEntry.Card(hoy),
+                NoteListEntry.Header(DateSection.Yesterday), NoteListEntry.Card(ayer),
+                NoteListEntry.Header(DateSection.ThisWeek), NoteListEntry.Card(estaSemana),
+                NoteListEntry.Header(DateSection.LastWeek), NoteListEntry.Card(semanaPasada),
+                NoteListEntry.Header(DateSection.LastMonth), NoteListEntry.Card(mesPasado),
+                NoteListEntry.Header(DateSection.Month(2026, 9)), NoteListEntry.Card(septiembre),
             ),
             entries,
         )

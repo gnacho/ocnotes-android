@@ -13,6 +13,9 @@ plugins {
 }
 
 android {
+    androidResources {
+        generateLocaleConfig = true
+    }
     namespace = "app.ocnotes"
     compileSdk = 37
 

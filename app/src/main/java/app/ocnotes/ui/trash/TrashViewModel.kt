@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import app.ocnotes.data.remote.dto.NoteDto
 import app.ocnotes.data.repo.AuthExpiredException
 import app.ocnotes.data.repo.NotesRepository
+import app.ocnotes.ui.UiError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,7 +20,7 @@ class TrashViewModel(private val repository: NotesRepository) : ViewModel() {
         val loading: Boolean = true,
         val items: List<NoteDto> = emptyList(),
         val busyId: Long? = null,
-        val error: String? = null,
+        val error: UiError? = null,
     )
 
     private val _state = MutableStateFlow(State())
@@ -56,10 +57,10 @@ class TrashViewModel(private val repository: NotesRepository) : ViewModel() {
         }
     }
 
-    private fun message(e: Throwable): String = when (e) {
-        is AuthExpiredException -> "La sesión ha caducado"
-        is IOException -> "Sin conexión con el servidor"
-        else -> e.message ?: "No se pudo completar la operación"
+    private fun message(e: Throwable): UiError = when (e) {
+        is AuthExpiredException -> UiError.SessionExpired
+        is IOException -> UiError.Offline
+        else -> UiError.ActionFailed(e.message)
     }
 
     companion object {

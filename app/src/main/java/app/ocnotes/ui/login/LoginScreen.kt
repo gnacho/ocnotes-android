@@ -1,5 +1,7 @@
 package app.ocnotes.ui.login
 
+import app.ocnotes.ui.text
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -94,7 +96,7 @@ fun LoginScreen(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = if (updating) "Renueva el token de la aplicación" else "Tus notas en OpenCloud",
+                text = if (updating) stringResource(R.string.login_subtitle_update) else stringResource(R.string.login_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
                 color = scheme.onBackground.copy(alpha = 0.78f),
                 textAlign = TextAlign.Center,
@@ -110,7 +112,7 @@ fun LoginScreen(
                 Column(Modifier.padding(20.dp)) {
                     if (updating) {
                         Text(
-                            text = "Tus notas se quedan en este dispositivo. Solo cambian las credenciales.",
+                            text = stringResource(R.string.login_update_hint),
                             style = MaterialTheme.typography.bodyMedium,
                             color = scheme.onSurfaceVariant,
                         )
@@ -120,8 +122,8 @@ fun LoginScreen(
                     OutlinedTextField(
                         value = state.serverUrl,
                         onValueChange = onServerUrlChange,
-                        label = { Text("Servidor") },
-                        placeholder = { Text("https://drive.ejemplo.com") },
+                        label = { Text(stringResource(R.string.login_server)) },
+                        placeholder = { Text(stringResource(R.string.login_server_placeholder)) },
                         leadingIcon = { Icon(Icons.Outlined.Public, contentDescription = null) },
                         singleLine = true,
                         enabled = !updating,
@@ -136,7 +138,7 @@ fun LoginScreen(
                     OutlinedTextField(
                         value = state.username,
                         onValueChange = onUsernameChange,
-                        label = { Text("Usuario") },
+                        label = { Text(stringResource(R.string.login_username)) },
                         leadingIcon = { Icon(Icons.Outlined.Person, contentDescription = null) },
                         singleLine = true,
                         enabled = !updating,
@@ -148,7 +150,7 @@ fun LoginScreen(
                     OutlinedTextField(
                         value = state.token,
                         onValueChange = onTokenChange,
-                        label = { Text("Token de aplicación") },
+                        label = { Text(stringResource(R.string.login_token)) },
                         leadingIcon = { Icon(Icons.Outlined.Lock, contentDescription = null) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
@@ -168,7 +170,7 @@ fun LoginScreen(
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
-                                text = state.error,
+                                text = state.error.text(),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = scheme.onErrorContainer,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -185,10 +187,10 @@ fun LoginScreen(
                     ) {
                         Text(
                             text = when {
-                                state.loading && updating -> "Guardando…"
-                                state.loading -> "Entrando…"
-                                updating -> "Guardar token"
-                                else -> "Entrar"
+                                state.loading && updating -> stringResource(R.string.login_saving)
+                                state.loading -> stringResource(R.string.login_submitting)
+                                updating -> stringResource(R.string.login_save_token)
+                                else -> stringResource(R.string.login_submit)
                             },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
@@ -196,7 +198,7 @@ fun LoginScreen(
                     }
                     if (onCancel != null) {
                         TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
-                            Text("Cancelar", color = scheme.onSurfaceVariant)
+                            Text(stringResource(R.string.cancel), color = scheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -216,7 +218,7 @@ private fun Logo() {
     ) {
         Image(
             painter = painterResource(R.drawable.ic_logo_pencil),
-            contentDescription = "ocnotes",
+            contentDescription = stringResource(R.string.app_name),
             modifier = Modifier.size(54.dp),
         )
     }

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import app.ocnotes.data.local.NoteEntity
 import app.ocnotes.data.repo.AuthExpiredException
 import app.ocnotes.data.repo.NotesRepository
+import app.ocnotes.ui.UiError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,14 +47,14 @@ class NotesViewModel(private val repository: NotesRepository) : ViewModel() {
     private val scope = MutableStateFlow<NotesScope>(NotesScope.All)
     private val _query = MutableStateFlow("")
     private val _syncing = MutableStateFlow(false)
-    private val _syncError = MutableStateFlow<String?>(null)
+    private val _syncError = MutableStateFlow<UiError?>(null)
     private val _authExpired = MutableStateFlow(false)
     private val _logoutPending = MutableStateFlow<Int?>(null)
 
     val scopeState: StateFlow<NotesScope> = scope
     val query: StateFlow<String> = _query
     val syncing: StateFlow<Boolean> = _syncing
-    val syncError: StateFlow<String?> = _syncError
+    val syncError: StateFlow<UiError?> = _syncError
     val authExpired: StateFlow<Boolean> = _authExpired
 
     // Number of unsynced notes when a logout needs confirmation, null otherwise.
@@ -112,7 +113,7 @@ class NotesViewModel(private val repository: NotesRepository) : ViewModel() {
                 _syncError.value = null
                 _authExpired.value = true
             } catch (e: Exception) {
-                _syncError.value = e.message ?: "Sync failed"
+                _syncError.value = UiError.SyncFailed(e.message)
             } finally {
                 _syncing.value = false
             }

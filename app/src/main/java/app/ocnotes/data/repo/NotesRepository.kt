@@ -38,7 +38,13 @@ class NotesRepository(
 
     sealed interface LoginResult {
         data object Success : LoginResult
-        data class Error(val message: String) : LoginResult
+        data class Error(val reason: LoginFailure) : LoginResult
+    }
+
+    sealed interface LoginFailure {
+        data object InvalidCredentials : LoginFailure
+        data class Server(val code: Int) : LoginFailure
+        data class Other(val detail: String?) : LoginFailure
     }
 
     suspend fun login(serverUrl: String, username: String, token: String): LoginResult {
@@ -53,14 +59,10 @@ class NotesRepository(
             if (changedAccount) clearLocalData()
             LoginResult.Success
         } catch (e: HttpException) {
-            val msg = if (e.code() == 401) {
-                "Invalid username or app token"
-            } else {
-                "Server error (${e.code()})"
-            }
-            LoginResult.Error(msg)
+            val reason = if (e.code() == 401) LoginFailure.InvalidCredentials else LoginFailure.Server(e.code())
+            LoginResult.Error(reason)
         } catch (e: Exception) {
-            LoginResult.Error(e.message ?: "Login failed")
+            LoginResult.Error(LoginFailure.Other(e.message))
         }
     }
 

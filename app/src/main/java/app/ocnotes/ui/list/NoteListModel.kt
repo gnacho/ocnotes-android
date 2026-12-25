@@ -8,26 +8,24 @@ import java.time.temporal.WeekFields
 
 // A flat, ready-to-render list of section headers and note cards.
 sealed interface NoteListEntry {
-    data class Header(val label: String) : NoteListEntry
+    data class Header(val section: DateSection) : NoteListEntry
     data class Card(val note: NoteEntity) : NoteListEntry
 }
 
-private val MONTHS_SHORT = listOf(
-    "ene", "feb", "mar", "abr", "may", "jun",
-    "jul", "ago", "sep", "oct", "nov", "dic",
-)
-private val MONTHS_LONG = listOf(
-    "enero", "febrero", "marzo", "abril", "mayo", "junio",
-    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-)
-
-// "20 jun", as shown on the card's right edge.
-fun formatCardDate(epochSeconds: Long, zone: ZoneId = ZoneId.systemDefault()): String {
-    val d = Instant.ofEpochSecond(epochSeconds).atZone(zone).toLocalDate()
-    return "${d.dayOfMonth} ${MONTHS_SHORT[d.monthValue - 1]}"
+// Chronological sections of the list. The UI turns them into localized labels.
+sealed interface DateSection {
+    data object Today : DateSection
+    data object Yesterday : DateSection
+    data object ThisWeek : DateSection
+    data object LastWeek : DateSection
+    data object ThisMonth : DateSection
+    data object LastMonth : DateSection
+    data class Month(val year: Int, val month: Int) : DateSection
 }
 
-private fun monthYear(year: Int, month: Int) = "${MONTHS_LONG[month - 1]} de $year"
+// Local calendar date of a note's `modified` (Unix seconds), as shown on the card.
+fun cardDate(epochSeconds: Long, zone: ZoneId = ZoneId.systemDefault()): LocalDate =
+    Instant.ofEpochSecond(epochSeconds).atZone(zone).toLocalDate()
 
 private val IMAGE_MD = Regex("!\\[([^\\]]*)]\\([^)]*\\)")
 private val LINK_MD = Regex("\\[([^\\]]+)]\\([^)]*\\)")
@@ -54,26 +52,26 @@ fun plainPreview(content: String): String {
 }
 
 // (order, label) for one note's date. Lower order = more recent section.
-private fun classify(date: LocalDate, today: LocalDate, wf: WeekFields): Pair<Int, String> {
-    if (date == today) return 0 to "Hoy"
-    if (date == today.minusDays(1)) return 1 to "Ayer"
+private fun classify(date: LocalDate, today: LocalDate, wf: WeekFields): Pair<Int, DateSection> {
+    if (date == today) return 0 to DateSection.Today
+    if (date == today.minusDays(1)) return 1 to DateSection.Yesterday
 
     val thisWeekYear = today.get(wf.weekBasedYear())
     val thisWeek = today.get(wf.weekOfWeekBasedYear())
     val dYear = date.get(wf.weekBasedYear())
     val dWeek = date.get(wf.weekOfWeekBasedYear())
-    if (dYear == thisWeekYear && dWeek == thisWeek) return 2 to "Esta semana"
+    if (dYear == thisWeekYear && dWeek == thisWeek) return 2 to DateSection.ThisWeek
 
     val lastWeek = today.minusWeeks(1)
     if (dYear == lastWeek.get(wf.weekBasedYear()) && dWeek == lastWeek.get(wf.weekOfWeekBasedYear())) {
-        return 3 to "La semana pasada"
+        return 3 to DateSection.LastWeek
     }
-    if (date.year == today.year && date.month == today.month) return 4 to "Este mes"
+    if (date.year == today.year && date.month == today.month) return 4 to DateSection.ThisMonth
     val lastMonth = today.minusMonths(1)
-    if (date.year == lastMonth.year && date.month == lastMonth.month) return 5 to "El mes pasado"
+    if (date.year == lastMonth.year && date.month == lastMonth.month) return 5 to DateSection.LastMonth
 
     val monthsBetween = (today.year * 12 + today.monthValue) - (date.year * 12 + date.monthValue)
-    return (5 + monthsBetween) to monthYear(date.year, date.monthValue)
+    return (5 + monthsBetween) to DateSection.Month(date.year, date.monthValue)
 }
 
 // Favorites first (no header), then the rest grouped chronologically. Groups are

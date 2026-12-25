@@ -1,5 +1,10 @@
 package app.ocnotes.ui.trash
 
+import androidx.compose.ui.platform.LocalConfiguration
+import app.ocnotes.ui.text
+import app.ocnotes.ui.UiError
+import app.ocnotes.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.ocnotes.data.remote.dto.NoteDto
-import java.text.SimpleDateFormat
+import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 
@@ -52,10 +57,10 @@ fun TrashScreen(viewModel: TrashViewModel, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Papelera") },
+                title = { Text(stringResource(R.string.notes_trash)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
             )
@@ -76,7 +81,7 @@ fun TrashScreen(viewModel: TrashViewModel, onBack: () -> Unit) {
                     state.error?.let { error ->
                         item {
                             Text(
-                                error,
+                                error.text(),
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
@@ -99,25 +104,25 @@ fun TrashScreen(viewModel: TrashViewModel, onBack: () -> Unit) {
     purgeTarget?.let { note ->
         AlertDialog(
             onDismissRequest = { purgeTarget = null },
-            title = { Text("Borrar para siempre") },
+            title = { Text(stringResource(R.string.trash_purge_title)) },
             text = {
-                Text("\"${note.title.orEmpty().ifBlank { "Sin título" }}\" se borrará definitivamente. Esta acción no se puede deshacer.")
+                Text(stringResource(R.string.trash_purge_message, note.title.orEmpty().ifBlank { stringResource(R.string.untitled) }))
             },
             confirmButton = {
                 TextButton(onClick = {
                     purgeTarget = null
                     viewModel.purge(note.id)
-                }) { Text("Borrar") }
+                }) { Text(stringResource(R.string.delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { purgeTarget = null }) { Text("Cancelar") }
+                TextButton(onClick = { purgeTarget = null }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
 }
 
 @Composable
-private fun EmptyTrash(error: String?) {
+private fun EmptyTrash(error: UiError?) {
     Column(
         modifier = Modifier.fillMaxSize().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -125,16 +130,16 @@ private fun EmptyTrash(error: String?) {
     ) {
         if (error != null) {
             Text(
-                error,
+                error.text(),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
             )
             Spacer(Modifier.height(12.dp))
         }
-        Text("La papelera está vacía", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.trash_empty), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(4.dp))
         Text(
-            "Las notas borradas se guardan 30 días antes de desaparecer.",
+            stringResource(R.string.trash_empty_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -143,17 +148,18 @@ private fun EmptyTrash(error: String?) {
 
 @Composable
 private fun TrashCard(note: NoteDto, busy: Boolean, onRestore: () -> Unit, onPurge: () -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
         Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp)) {
             Text(
-                note.title.orEmpty().ifBlank { "Sin título" },
+                note.title.orEmpty().ifBlank { stringResource(R.string.untitled) },
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             val subtitle = listOfNotNull(
                 note.category.orEmpty().ifBlank { null },
-                formatDeletedAt(note.deletedAt)?.let { "Borrada el $it" },
+                formatDeletedAt(note.deletedAt, locale)?.let { stringResource(R.string.trash_deleted_on, it) },
             ).joinToString(" · ")
             if (subtitle.isNotEmpty()) {
                 Spacer(Modifier.height(2.dp))
@@ -167,15 +173,15 @@ private fun TrashCard(note: NoteDto, busy: Boolean, onRestore: () -> Unit, onPur
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {
-                TextButton(onClick = onRestore, enabled = !busy) { Text("Restaurar") }
-                TextButton(onClick = onPurge, enabled = !busy) { Text("Borrar") }
+                TextButton(onClick = onRestore, enabled = !busy) { Text(stringResource(R.string.trash_restore)) }
+                TextButton(onClick = onPurge, enabled = !busy) { Text(stringResource(R.string.delete)) }
             }
         }
     }
 }
 
-private fun formatDeletedAt(epochSeconds: Long?): String? {
+private fun formatDeletedAt(epochSeconds: Long?, locale: Locale): String? {
     if (epochSeconds == null || epochSeconds <= 0) return null
-    return SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault())
+    return DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale)
         .format(Date(epochSeconds * 1000L))
 }

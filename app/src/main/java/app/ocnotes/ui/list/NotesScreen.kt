@@ -1,5 +1,11 @@
 package app.ocnotes.ui.list
 
+import app.ocnotes.ui.text
+import app.ocnotes.ui.UiError
+import androidx.compose.ui.res.pluralStringResource
+import app.ocnotes.R
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
@@ -99,7 +105,7 @@ fun NotesScreen(
     syncing: Boolean,
     gridView: Boolean = false,
     swipeActions: Boolean = true,
-    syncError: String? = null,
+    syncError: UiError? = null,
     authExpired: Boolean = false,
     userInitial: String = "?",
     query: String,
@@ -140,7 +146,7 @@ fun NotesScreen(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = "Nueva nota")
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.new_note))
                 }
             },
         ) { padding ->
@@ -158,7 +164,7 @@ fun NotesScreen(
                         if (syncError != null) SyncBanner(syncError)
                         if (authExpired) AuthBanner(onReauthenticate)
                         Text(
-                            text = if (query.isBlank()) "Sin notas" else "Sin resultados",
+                            text = if (query.isBlank()) stringResource(R.string.notes_empty) else stringResource(R.string.notes_no_results),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -196,7 +202,7 @@ fun NotesScreen(
                         }
                         items(entries, key = { keyOf(it) }) { entry ->
                             when (entry) {
-                                is NoteListEntry.Header -> SectionHeader(entry.label)
+                                is NoteListEntry.Header -> SectionHeader(entry.section.label())
                                 is NoteListEntry.Card -> {
                                     if (swipeActions) {
                                         SwipeableNoteCard(
@@ -263,10 +269,10 @@ fun NotesScreen(
                             .padding(horizontal = 16.dp),
                     )
                     Spacer(Modifier.height(8.dp))
-                    DrawerItem("Todas las notas", Icons.Outlined.Schedule, counts.total, scope == NotesScope.All) { pick(NotesScope.All) }
-                    DrawerItem("Favoritos", Icons.Outlined.StarBorder, counts.favorites, scope == NotesScope.Favorites) { pick(NotesScope.Favorites) }
-                    DrawerItem("Sin categoría", Icons.Outlined.Folder, counts.uncategorized, scope == NotesScope.Uncategorized) { pick(NotesScope.Uncategorized) }
-                    DrawerItem("Papelera", Icons.Outlined.Delete, null, false) {
+                    DrawerItem(stringResource(R.string.notes_all), Icons.Outlined.Schedule, counts.total, scope == NotesScope.All) { pick(NotesScope.All) }
+                    DrawerItem(stringResource(R.string.notes_favorites), Icons.Outlined.StarBorder, counts.favorites, scope == NotesScope.Favorites) { pick(NotesScope.Favorites) }
+                    DrawerItem(stringResource(R.string.notes_uncategorized), Icons.Outlined.Folder, counts.uncategorized, scope == NotesScope.Uncategorized) { pick(NotesScope.Uncategorized) }
+                    DrawerItem(stringResource(R.string.notes_trash), Icons.Outlined.Delete, null, false) {
                         drawerOpen = false
                         onOpenTrash()
                     }
@@ -282,21 +288,21 @@ fun NotesScreen(
                         }
                     }
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                    DrawerItem("Ajustes", Icons.Filled.Settings, null, false) {
+                    DrawerItem(stringResource(R.string.notes_settings), Icons.Filled.Settings, null, false) {
                         drawerOpen = false
                         onOpenSettings()
                     }
-                    DrawerItem("Acerca de", Icons.Outlined.Info, null, false) { showAbout = true }
+                    DrawerItem(stringResource(R.string.notes_about), Icons.Outlined.Info, null, false) { showAbout = true }
                     TextButton(onClick = onLogout, modifier = Modifier.padding(horizontal = 8.dp)) {
-                        Text("Cerrar sesión")
+                        Text(stringResource(R.string.notes_logout))
                     }
                 }
                 if (showAbout) {
                     AlertDialog(
                         onDismissRequest = { showAbout = false },
-                        title = { Text("ocnotes") },
-                        text = { Text("Cliente de notas para OpenCloud / Nextcloud.\nVersión ${app.ocnotes.BuildConfig.VERSION_NAME}") },
-                        confirmButton = { TextButton(onClick = { showAbout = false }) { Text("Cerrar") } },
+                        title = { Text(stringResource(R.string.app_name)) },
+                        text = { Text(stringResource(R.string.notes_about_text, app.ocnotes.BuildConfig.VERSION_NAME)) },
+                        confirmButton = { TextButton(onClick = { showAbout = false }) { Text(stringResource(R.string.close)) } },
                     )
                 }
             }
@@ -304,32 +310,32 @@ fun NotesScreen(
         if (logoutPendingCount != null) {
             AlertDialog(
                 onDismissRequest = onCancelLogout,
-                title = { Text("Cambios sin sincronizar") },
+                title = { Text(stringResource(R.string.notes_unsynced_title)) },
                 text = {
                     Text(
-                        if (logoutPendingCount == 1) {
-                            "Hay 1 nota con cambios que no han llegado al servidor. Si cierras sesión se borrará."
-                        } else {
-                            "Hay $logoutPendingCount notas con cambios que no han llegado al servidor. Si cierras sesión se borrarán."
-                        },
+                        pluralStringResource(
+                            R.plurals.notes_unsynced_message,
+                            logoutPendingCount,
+                            logoutPendingCount,
+                        ),
                     )
                 },
-                dismissButton = { TextButton(onClick = onCancelLogout) { Text("Cancelar") } },
-                confirmButton = { TextButton(onClick = onConfirmLogout) { Text("Cerrar sesión") } },
+                dismissButton = { TextButton(onClick = onCancelLogout) { Text(stringResource(R.string.cancel)) } },
+                confirmButton = { TextButton(onClick = onConfirmLogout) { Text(stringResource(R.string.notes_logout)) } },
             )
         }
     }
 }
 
 private fun keyOf(entry: NoteListEntry): Any = when (entry) {
-    is NoteListEntry.Header -> "h:${entry.label}"
+    is NoteListEntry.Header -> "h:${entry.section}"
     is NoteListEntry.Card -> "n:${entry.note.id}"
 }
 
 @Composable
-private fun SyncBanner(message: String) {
+private fun SyncBanner(error: UiError) {
     Text(
-        text = "Sync failed: $message",
+        text = error.text(),
         color = MaterialTheme.colorScheme.error,
         style = MaterialTheme.typography.bodySmall,
         modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
@@ -347,12 +353,12 @@ private fun AuthBanner(onReauthenticate: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "La sesión ha caducado",
+            text = stringResource(R.string.error_session_expired),
             color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onReauthenticate) { Text("Iniciar sesión") }
+        TextButton(onClick = onReauthenticate) { Text(stringResource(R.string.sign_in)) }
     }
 }
 
@@ -371,14 +377,14 @@ private fun NotesTopBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onMenu) {
-            Icon(Icons.Filled.Menu, contentDescription = "Menú")
+            Icon(Icons.Filled.Menu, contentDescription = stringResource(R.string.notes_menu))
         }
         TextField(
             value = query,
             onValueChange = onQueryChange,
             modifier = Modifier.weight(1f),
             placeholder = {
-                Text("Buscar en todas las notas", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.notes_search_all), maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
             singleLine = true,
             shape = RoundedCornerShape(26.dp),
@@ -387,7 +393,7 @@ private fun NotesTopBar(
                     Icon(Icons.Outlined.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     IconButton(onClick = { onQueryChange("") }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Borrar búsqueda")
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.notes_clear_search))
                     }
                 }
             },
@@ -421,6 +427,27 @@ private fun NotesTopBar(
             )
         }
     }
+}
+
+@Composable
+private fun DateSection.label(): String = when (this) {
+    DateSection.Today -> stringResource(R.string.section_today)
+    DateSection.Yesterday -> stringResource(R.string.section_yesterday)
+    DateSection.ThisWeek -> stringResource(R.string.section_this_week)
+    DateSection.LastWeek -> stringResource(R.string.section_last_week)
+    DateSection.ThisMonth -> stringResource(R.string.section_this_month)
+    DateSection.LastMonth -> stringResource(R.string.section_last_month)
+    is DateSection.Month -> stringResource(
+        R.string.section_month_year,
+        stringArrayResource(R.array.months_long)[month - 1],
+        year,
+    )
+}
+
+@Composable
+private fun cardDateLabel(epochSeconds: Long): String {
+    val d = cardDate(epochSeconds)
+    return stringResource(R.string.card_date, d.dayOfMonth, stringArrayResource(R.array.months_short)[d.monthValue - 1])
 }
 
 @Composable
@@ -505,7 +532,7 @@ private fun SwipeableNoteCard(
                     },
                 ) {
                     Text(
-                        if (state.dismissDirection == SwipeToDismissBoxValue.EndToStart) "Borrar" else "Favorita",
+                        if (state.dismissDirection == SwipeToDismissBoxValue.EndToStart) stringResource(R.string.delete) else stringResource(R.string.favorite),
                     )
                 }
             },
@@ -521,6 +548,7 @@ private fun NoteCard(
     onToggleFavorite: () -> Unit,
     onClick: () -> Unit,
 ) {
+    val newNote = stringResource(R.string.new_note)
     Card(
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -537,7 +565,7 @@ private fun NoteCard(
             IconButton(onClick = onToggleFavorite) {
                 Icon(
                     imageVector = if (note.favorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                    contentDescription = "Favorita",
+                    contentDescription = stringResource(R.string.favorite),
                     tint = if (note.favorite) FavoriteStar else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -545,7 +573,7 @@ private fun NoteCard(
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = note.title.ifBlank { "Nueva nota" },
+                        text = note.title.ifBlank { newNote },
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -554,7 +582,7 @@ private fun NoteCard(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = formatCardDate(note.modified),
+                        text = cardDateLabel(note.modified),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -588,6 +616,7 @@ private fun GridNoteCard(
     onToggleFavorite: () -> Unit,
     onClick: () -> Unit,
 ) {
+    val newNote = stringResource(R.string.new_note)
     Card(
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -600,7 +629,7 @@ private fun GridNoteCard(
         Column(Modifier.padding(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = note.title.ifBlank { "Nueva nota" },
+                    text = note.title.ifBlank { newNote },
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -611,7 +640,7 @@ private fun GridNoteCard(
                 IconButton(onClick = onToggleFavorite, modifier = Modifier.size(32.dp)) {
                     Icon(
                         imageVector = if (note.favorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                        contentDescription = "Favorita",
+                        contentDescription = stringResource(R.string.favorite),
                         tint = if (note.favorite) FavoriteStar else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
                     )
@@ -631,7 +660,7 @@ private fun GridNoteCard(
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = formatCardDate(note.modified),
+                    text = cardDateLabel(note.modified),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
