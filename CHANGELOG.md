@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.43] - 2026-12-25
+
+### Fixed
+
+- The list preview no longer repeats the note title (Nextcloud Notes keeps it as the first line of the content) and no longer shows `[ ]` / `[x]` task markers (#56).
+
 ## [0.1.42] - 2026-12-25
 
 ### Added
