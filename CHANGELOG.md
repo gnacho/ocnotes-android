@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Spanish translation. The app follows the system language, and on Android 13+ it can be set per app from the system settings. English is the default.
 
+### Fixed
+
+- Status bar and navigation bar icons were white on the light theme and barely visible. They now follow the app theme, including the in-app light/dark setting.
+
 ### Changed
 
 - All UI text now lives in string resources (it used to be hard-coded, mostly in Spanish). Note list dates and section headers ("Today", "Last week", month names) follow the app language.
