@@ -34,8 +34,8 @@ android {
         applicationId = "app.ocnotes"
         minSdk = 29
         targetSdk = 37
-        versionCode = 21
-        versionName = "0.1.41"
+        versionCode = 22
+        versionName = "0.1.42"
     }
 
     buildTypes {
