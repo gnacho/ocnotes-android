@@ -19,6 +19,25 @@ class NoteListModelTest {
         assertEquals("", plainPreview("<a href=\"x\"><img src=\"y\"></a>"))
     }
 
+    @Test
+    fun `plainPreview drops the first line when it repeats the title`() {
+        assertEquals("Dates: 12-15 March", plainPreview("# Trip to Lisbon\n\n**Dates:** 12-15 March", "Trip to Lisbon"))
+        assertEquals("Next meeting", plainPreview("Book club\nNext meeting", "book club"))
+        assertEquals("", plainPreview("# Only a title\n", "Only a title"))
+        // A first line that is not the title stays.
+        assertEquals("Groceries Milk", plainPreview("Groceries\nMilk", "Shopping"))
+        assertEquals("Groceries Milk", plainPreview("Groceries\nMilk"))
+    }
+
+    @Test
+    fun `plainPreview drops task list markers`() {
+        assertEquals(
+            "Bread Olive oil Tomatoes",
+            plainPreview("# Weekend shopping\n\n- [x] Bread\n- [X] Olive oil\n- [ ] Tomatoes\n", "Weekend shopping"),
+        )
+        assertEquals("Call mum", plainPreview("[ ] Call mum"))
+    }
+
     private fun secs(y: Int, m: Int, d: Int): Long =
         LocalDate.of(y, m, d).atTime(12, 0).atZone(zone).toEpochSecond()
 
