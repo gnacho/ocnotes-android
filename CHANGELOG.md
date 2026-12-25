@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.42] - 2026-12-25
+
 ### Added
 
 - Spanish translation. The app follows the system language, and on Android 13+ it can be set per app from the system settings. English is the default.
