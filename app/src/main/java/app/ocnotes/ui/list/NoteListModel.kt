@@ -33,6 +33,11 @@ private val HTML_TAG = Regex("<[^>]*>")
 private val HEADING_MARKER = Regex("^\\s*#{1,6}\\s*", RegexOption.MULTILINE)
 private val BULLET_MARKER = Regex("(?m)^\\s*[-*+]\\s+")
 private val TASK_MARKER = Regex("(?m)^\\s*\\[[ xX]]\\s*")
+// A table's separator row (|---|:--:|) says nothing; its other rows keep their
+// cells, without the pipes. Only lines that start with a pipe count as rows,
+// so a pipe inside ordinary text stays.
+private val TABLE_SEPARATOR = Regex("(?m)^\\s*\\|[\\s:|-]*-[\\s:|-]*$")
+private val TABLE_ROW = Regex("(?m)^\\s*\\|.*$")
 private val QUOTE_MARKER = Regex("(?m)^\\s*>\\s*")
 private val CODE_MARKER = Regex("`{1,3}")
 private val EMPHASIS_MARKER = Regex("\\*{1,3}|_{1,3}|~~")
@@ -52,6 +57,8 @@ fun plainPreview(content: String, title: String = ""): String {
 
 private fun strip(content: String): String {
     var t = content
+    t = t.replace(TABLE_SEPARATOR, "")
+    t = t.replace(TABLE_ROW) { it.value.replace('|', ' ') }
     t = t.replace(IMAGE_MD, "$1")
     t = t.replace(LINK_MD, "$1")
     t = t.replace(HTML_TAG, " ")

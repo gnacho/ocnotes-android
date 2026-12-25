@@ -30,6 +30,16 @@ class NoteListModelTest {
     }
 
     @Test
+    fun `plainPreview reads a markdown table as its cells`() {
+        assertEquals(
+            "Day Distance Mon 5 km Sat 12 km",
+            plainPreview("# Running plan\n\n| Day | Distance |\n|-----|:--------:|\n| Mon | 5 km |\n| Sat | 12 km |\n", "Running plan"),
+        )
+        // A pipe inside ordinary text is not a table.
+        assertEquals("cats | dogs", plainPreview("cats | dogs"))
+    }
+
+    @Test
     fun `plainPreview drops task list markers`() {
         assertEquals(
             "Bread Olive oil Tomatoes",
