@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import app.ocnotes.data.repo.NotesRepository
+import app.ocnotes.data.repo.NotesRepository.LoginFailure
 import app.ocnotes.data.repo.NotesRepository.LoginResult
+import app.ocnotes.ui.UiError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -15,7 +17,7 @@ data class LoginUiState(
     val username: String = "",
     val token: String = "",
     val loading: Boolean = false,
-    val error: String? = null,
+    val error: UiError? = null,
     val loggedIn: Boolean = false,
     // True when the screen is only replacing the credentials of the current
     // session; the local database is preserved.
@@ -47,9 +49,15 @@ class LoginViewModel(private val repository: NotesRepository) : ViewModel() {
             _state.update { it.copy(loading = true, error = null) }
             when (val result = repository.login(s.serverUrl.trim(), s.username.trim(), s.token.trim())) {
                 LoginResult.Success -> _state.update { it.copy(loading = false, loggedIn = true) }
-                is LoginResult.Error -> _state.update { it.copy(loading = false, error = result.message) }
+                is LoginResult.Error -> _state.update { it.copy(loading = false, error = result.reason.toUiError()) }
             }
         }
+    }
+
+    private fun LoginFailure.toUiError(): UiError = when (this) {
+        LoginFailure.InvalidCredentials -> UiError.InvalidCredentials
+        is LoginFailure.Server -> UiError.ServerError(code)
+        is LoginFailure.Other -> UiError.LoginFailed(detail)
     }
 
     companion object {

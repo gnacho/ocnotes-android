@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Spanish translation. The app follows the system language, and on Android 13+ it can be set per app from the system settings. English is the default.
+
+### Changed
+
+- All UI text now lives in string resources (it used to be hard-coded, mostly in Spanish). Note list dates and section headers ("Today", "Last week", month names) follow the app language.
+
 ## [0.1.36] - 2026-11-14
 
 ### Added

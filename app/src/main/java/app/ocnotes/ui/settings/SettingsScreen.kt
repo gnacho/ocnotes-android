@@ -70,10 +70,10 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Ajustes") },
+                title = { Text(stringResource(R.string.notes_settings)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Atrás")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
             )
@@ -85,76 +85,76 @@ fun SettingsScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState()),
         ) {
-            SectionHeader("Sincronización")
-            SwitchRow(Icons.Outlined.Wifi, "Sincronizar solo sobre Wi-Fi", null, settings.wifiOnly) {
+            SectionHeader(stringResource(R.string.settings_section_sync))
+            SwitchRow(Icons.Outlined.Wifi, stringResource(R.string.settings_wifi_only), null, settings.wifiOnly) {
                 viewModel.setWifiOnly(it)
             }
-            SwitchRow(Icons.Outlined.Autorenew, "Sincronización en segundo plano", null, settings.backgroundSync) {
+            SwitchRow(Icons.Outlined.Autorenew, stringResource(R.string.settings_background_sync), null, settings.backgroundSync) {
                 viewModel.setBackgroundSync(it)
             }
 
             HorizontalDivider()
-            SectionHeader("Apariencia y comportamiento")
+            SectionHeader(stringResource(R.string.settings_section_appearance))
             ValueRow(
                 Icons.Outlined.DarkMode,
-                "Tema",
+                stringResource(R.string.settings_theme),
                 when (settings.theme) {
-                    ThemeMode.SYSTEM -> "Predeterminado del sistema"
-                    ThemeMode.LIGHT -> "Claro"
-                    ThemeMode.DARK -> "Oscuro"
+                    ThemeMode.SYSTEM -> stringResource(R.string.settings_theme_system)
+                    ThemeMode.LIGHT -> stringResource(R.string.settings_theme_light)
+                    ThemeMode.DARK -> stringResource(R.string.settings_theme_dark)
                 },
             ) { dialog = "theme" }
             ValueRow(
                 Icons.Outlined.Edit,
-                "Comportamiento de apertura de las notas",
-                if (settings.noteOpenMode == NoteOpenMode.PLAIN) "Modo de edición en texto plano" else "Editor con estilos",
+                stringResource(R.string.settings_open_mode),
+                if (settings.noteOpenMode == NoteOpenMode.PLAIN) stringResource(R.string.settings_open_mode_plain) else stringResource(R.string.settings_open_mode_rich),
             ) { dialog = "openmode" }
             SwitchRow(
                 Icons.Outlined.TextFields,
-                "Edición directa",
-                "Si está desactivada, la nota se abre en vista previa.",
+                stringResource(R.string.settings_direct_editing),
+                stringResource(R.string.settings_direct_editing_hint),
                 settings.directEditing,
             ) { viewModel.setDirectEditing(it) }
-            SwitchRow(Icons.Outlined.TextFields, "Tipo de letra monoespaciado", null, settings.monospace) {
+            SwitchRow(Icons.Outlined.TextFields, stringResource(R.string.settings_monospace), null, settings.monospace) {
                 viewModel.setMonospace(it)
             }
             ValueRow(
                 Icons.Outlined.FormatSize,
-                "Tamaño de fuente",
+                stringResource(R.string.settings_font_size),
                 when (settings.fontSize) {
-                    FontSizeOption.SMALL -> "Pequeño"
-                    FontSizeOption.MEDIUM -> "Mediano"
-                    FontSizeOption.LARGE -> "Grande"
+                    FontSizeOption.SMALL -> stringResource(R.string.settings_font_small)
+                    FontSizeOption.MEDIUM -> stringResource(R.string.settings_font_medium)
+                    FontSizeOption.LARGE -> stringResource(R.string.settings_font_large)
                 },
             ) { dialog = "fontsize" }
-            SwitchRow(Icons.Outlined.LightMode, "Mantener la pantalla encendida", "Al ver o editar una nota", settings.keepScreenOn) {
+            SwitchRow(Icons.Outlined.LightMode, stringResource(R.string.settings_keep_screen_on), stringResource(R.string.settings_keep_screen_on_hint), settings.keepScreenOn) {
                 viewModel.setKeepScreenOn(it)
             }
             SwitchRow(
                 Icons.Outlined.GridView,
-                "Vista en cuadrícula",
+                stringResource(R.string.settings_grid_view),
                 null,
                 settings.gridView,
             ) { viewModel.setGridView(it) }
             SwitchRow(
                 Icons.Outlined.Swipe,
-                "Swipe actions",
-                "Marcar como favorita o borrar con un deslizamiento",
+                stringResource(R.string.settings_swipe_actions),
+                stringResource(R.string.settings_swipe_actions_hint),
                 settings.swipeActions,
             ) { viewModel.setSwipeActions(it) }
 
             HorizontalDivider()
-            SectionHeader("Seguridad")
-            SwitchRow(Icons.Outlined.Block, "Evitar la captura de pantalla", null, settings.preventScreenshots) {
+            SectionHeader(stringResource(R.string.settings_section_security))
+            SwitchRow(Icons.Outlined.Block, stringResource(R.string.settings_prevent_screenshots), null, settings.preventScreenshots) {
                 viewModel.setPreventScreenshots(it)
             }
 
             HorizontalDivider()
-            SectionHeader("Cuenta")
+            SectionHeader(stringResource(R.string.settings_section_account))
             ValueRow(
                 Icons.Outlined.Key,
-                "Actualizar token",
-                "Sustituirlo sin borrar las notas",
+                stringResource(R.string.settings_update_token),
+                stringResource(R.string.settings_update_token_hint),
             ) { onReauthenticate() }
             UpdateRow(
                 state = updateState,
@@ -167,22 +167,33 @@ fun SettingsScreen(
 
     when (dialog) {
         "theme" -> OptionDialog(
-            title = "Tema",
-            options = listOf(ThemeMode.SYSTEM to "Predeterminado del sistema", ThemeMode.LIGHT to "Claro", ThemeMode.DARK to "Oscuro"),
+            title = stringResource(R.string.settings_theme),
+            options = listOf(
+                ThemeMode.SYSTEM to stringResource(R.string.settings_theme_system),
+                ThemeMode.LIGHT to stringResource(R.string.settings_theme_light),
+                ThemeMode.DARK to stringResource(R.string.settings_theme_dark),
+            ),
             selected = settings.theme,
             onDismiss = { dialog = null },
             onPick = { viewModel.setTheme(it); dialog = null },
         )
         "openmode" -> OptionDialog(
-            title = "Comportamiento de apertura",
-            options = listOf(NoteOpenMode.PLAIN to "Modo de edición en texto plano", NoteOpenMode.RICH to "Editor con estilos"),
+            title = stringResource(R.string.settings_open_mode_dialog),
+            options = listOf(
+                NoteOpenMode.PLAIN to stringResource(R.string.settings_open_mode_plain),
+                NoteOpenMode.RICH to stringResource(R.string.settings_open_mode_rich),
+            ),
             selected = settings.noteOpenMode,
             onDismiss = { dialog = null },
             onPick = { viewModel.setNoteOpenMode(it); dialog = null },
         )
         "fontsize" -> OptionDialog(
-            title = "Tamaño de fuente",
-            options = listOf(FontSizeOption.SMALL to "Pequeño", FontSizeOption.MEDIUM to "Mediano", FontSizeOption.LARGE to "Grande"),
+            title = stringResource(R.string.settings_font_size),
+            options = listOf(
+                FontSizeOption.SMALL to stringResource(R.string.settings_font_small),
+                FontSizeOption.MEDIUM to stringResource(R.string.settings_font_medium),
+                FontSizeOption.LARGE to stringResource(R.string.settings_font_large),
+            ),
             selected = settings.fontSize,
             onDismiss = { dialog = null },
             onPick = { viewModel.setFontSize(it); dialog = null },
@@ -325,6 +336,6 @@ private fun <T> OptionDialog(
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

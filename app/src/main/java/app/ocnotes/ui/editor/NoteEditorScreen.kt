@@ -1,5 +1,9 @@
 package app.ocnotes.ui.editor
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import app.ocnotes.ui.text
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color as AndroidColor
@@ -99,7 +103,7 @@ fun NoteEditorScreen(
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val closed by viewModel.closed.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
-    val errorText = error
+    val errorText = error?.text()
 
     val context = LocalContext.current
     val view = LocalView.current
@@ -136,7 +140,7 @@ fun NoteEditorScreen(
     Scaffold(
         topBar = {
             EditorTopBar(
-                title = title.ifBlank { if (viewModel.isNew) "Nueva nota" else "Sin título" },
+                title = title.ifBlank { if (viewModel.isNew) stringResource(R.string.new_note) else stringResource(R.string.untitled) },
                 category = category,
                 favorite = favorite,
                 mode = mode,
@@ -196,7 +200,7 @@ fun NoteEditorScreen(
                         decorationBox = { inner ->
                             if (content.isEmpty()) {
                                 Text(
-                                    "Escribe en Markdown…",
+                                    stringResource(R.string.editor_placeholder),
                                     style = textStyle,
                                     color = scheme.onSurfaceVariant,
                                 )
@@ -235,15 +239,15 @@ fun NoteEditorScreen(
     if (showDelete) {
         AlertDialog(
             onDismissRequest = { showDelete = false },
-            title = { Text("Borrar nota") },
-            text = { Text("¿Seguro que quieres borrar esta nota?") },
+            title = { Text(stringResource(R.string.editor_delete_title)) },
+            text = { Text(stringResource(R.string.editor_delete_message)) },
             confirmButton = {
                 TextButton(onClick = {
                     showDelete = false
                     viewModel.delete()
-                }) { Text("Borrar", color = scheme.error) }
+                }) { Text(stringResource(R.string.delete), color = scheme.error) }
             },
-            dismissButton = { TextButton(onClick = { showDelete = false }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { showDelete = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }
@@ -277,7 +281,7 @@ private fun EditorTopBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Atrás")
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
         }
         Column(Modifier.weight(1f)) {
             Text(
@@ -298,12 +302,12 @@ private fun EditorTopBar(
             }
         }
         IconButton(onClick = onSearch, modifier = Modifier.size(40.dp)) {
-            Icon(Icons.Filled.Search, contentDescription = "Buscar en la nota")
+            Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.editor_search))
         }
         IconButton(onClick = onToggleMode, modifier = Modifier.size(40.dp)) {
             Icon(
                 Icons.Outlined.Visibility,
-                contentDescription = "Vista previa",
+                contentDescription = stringResource(R.string.editor_preview),
                 tint = if (mode == EditorMode.VIEW) {
                     MaterialTheme.colorScheme.primary
                 } else {
@@ -315,12 +319,16 @@ private fun EditorTopBar(
             IconButton(onClick = onFavorite, modifier = Modifier.size(40.dp)) {
                 Icon(
                     imageVector = if (favorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                    contentDescription = "Favorita",
+                    contentDescription = stringResource(R.string.favorite),
                     tint = if (favorite) FavoriteStar else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        IconButton(onClick = onRename, modifier = Modifier.size(40.dp)) {
+        val renameLabel = stringResource(R.string.editor_rename)
+        IconButton(
+            onClick = onRename,
+            modifier = Modifier.size(40.dp).semantics { contentDescription = renameLabel },
+        ) {
             Text("T", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         }
         OverflowMenu(
@@ -354,7 +362,7 @@ private fun OverflowMenu(
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }, modifier = Modifier.size(40.dp)) {
-            Icon(Icons.Filled.MoreVert, contentDescription = "Más")
+            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.editor_more))
         }
         // The menu is anchored to the right edge, so a long label would push the
         // panel past the screen border. Cap the width and let the label wrap.
@@ -364,18 +372,18 @@ private fun OverflowMenu(
             modifier = Modifier.widthIn(max = 260.dp),
             offset = androidx.compose.ui.unit.DpOffset(x = (-8).dp, y = 0.dp),
         ) {
-            DropdownMenuItem(text = { Text("Guardar") }, onClick = { open = false; onSave() })
-            DropdownMenuItem(text = { Text("Cambiar nombre") }, onClick = { open = false; onRename() })
-            DropdownMenuItem(text = { Text("Mover a categoría") }, onClick = { open = false; onCategory() })
-            DropdownMenuItem(text = { Text("Compartir") }, onClick = { open = false; onShare() })
+            DropdownMenuItem(text = { Text(stringResource(R.string.save)) }, onClick = { open = false; onSave() })
+            DropdownMenuItem(text = { Text(stringResource(R.string.editor_rename)) }, onClick = { open = false; onRename() })
+            DropdownMenuItem(text = { Text(stringResource(R.string.editor_move_category)) }, onClick = { open = false; onCategory() })
+            DropdownMenuItem(text = { Text(stringResource(R.string.editor_share)) }, onClick = { open = false; onShare() })
             if (canPin) {
-                DropdownMenuItem(text = { Text("Acoplar a la pantalla de inicio") }, onClick = { open = false; onPin() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.editor_pin)) }, onClick = { open = false; onPin() })
             }
             if (canFavorite) {
-                DropdownMenuItem(text = { Text("Favorita") }, onClick = { open = false; onFavorite() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.favorite)) }, onClick = { open = false; onFavorite() })
             }
-            DropdownMenuItem(text = { Text("Cancelar") }, onClick = { open = false; onCancel() })
-            DropdownMenuItem(text = { Text("Borrar") }, onClick = { open = false; onDelete() })
+            DropdownMenuItem(text = { Text(stringResource(R.string.cancel)) }, onClick = { open = false; onCancel() })
+            DropdownMenuItem(text = { Text(stringResource(R.string.delete)) }, onClick = { open = false; onDelete() })
         }
     }
 }
@@ -387,11 +395,11 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onClose: (
         value = query,
         onValueChange = onQueryChange,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-        placeholder = { Text("Buscar en esta nota") },
+        placeholder = { Text(stringResource(R.string.editor_search_placeholder)) },
         singleLine = true,
         shape = RoundedCornerShape(26.dp),
         trailingIcon = {
-            IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = "Cerrar búsqueda") }
+            IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.editor_close_search)) }
         },
         colors = TextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -408,17 +416,17 @@ private fun RenameDialog(initial: String, onDismiss: () -> Unit, onConfirm: (Str
     var value by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Cambiar nombre") },
+        title = { Text(stringResource(R.string.editor_rename)) },
         text = {
             OutlinedTextField(
                 value = value,
                 onValueChange = { value = it },
-                label = { Text("Título") },
+                label = { Text(stringResource(R.string.editor_title)) },
                 singleLine = true,
             )
         },
-        confirmButton = { TextButton(onClick = { onConfirm(value) }) { Text("Guardar") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        confirmButton = { TextButton(onClick = { onConfirm(value) }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -432,18 +440,18 @@ private fun CategoryDialog(
     var value by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Categoría") },
+        title = { Text(stringResource(R.string.editor_category)) },
         text = {
             Column {
                 OutlinedTextField(
                     value = value,
                     onValueChange = { value = it },
-                    label = { Text("Categoría") },
+                    label = { Text(stringResource(R.string.editor_category)) },
                     singleLine = true,
                 )
                 if (categories.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
-                    Text("Existentes", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.editor_existing_categories), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Column(
                         Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState()),
                     ) {
@@ -458,8 +466,8 @@ private fun CategoryDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(value) }) { Text("Guardar") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        confirmButton = { TextButton(onClick = { onConfirm(value) }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -468,7 +476,7 @@ private fun shareNote(context: Context, text: String) {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, text)
     }
-    context.startActivity(Intent.createChooser(send, "Compartir nota"))
+    context.startActivity(Intent.createChooser(send, context.getString(R.string.editor_share_chooser)))
 }
 
 private fun pinNoteToHome(context: Context, noteId: Long, title: String) {
@@ -478,7 +486,7 @@ private fun pinNoteToHome(context: Context, noteId: Long, title: String) {
         putExtra("noteId", noteId)
     }
     val shortcut = ShortcutInfoCompat.Builder(context, "note-$noteId")
-        .setShortLabel(title.ifBlank { "Nota" })
+        .setShortLabel(title.ifBlank { context.getString(R.string.editor_shortcut_fallback) })
         .setIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher))
         .setIntent(intent)
         .build()

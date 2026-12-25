@@ -1,5 +1,7 @@
 package app.ocnotes.ui.editor
 
+import app.ocnotes.R
+import androidx.compose.ui.res.stringResource
 import android.annotation.SuppressLint
 import android.view.ViewGroup
 import android.webkit.WebView
@@ -118,7 +120,7 @@ fun YouTubeCard(
             ) {
                 Icon(
                     imageVector = Icons.Filled.PlayArrow,
-                    contentDescription = "Play",
+                    contentDescription = stringResource(R.string.youtube_play),
                     tint = Color.White,
                     modifier = Modifier.size(32.dp),
                 )
@@ -137,7 +139,7 @@ fun YouTubeCard(
             ) {
                 Icon(
                     imageVector = Icons.Filled.OpenInNew,
-                    contentDescription = "Open in YouTube",
+                    contentDescription = stringResource(R.string.youtube_open),
                     tint = Color.White,
                     modifier = Modifier.size(18.dp),
                 )
