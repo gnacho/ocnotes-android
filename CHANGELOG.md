@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.44] - 2026-12-25
+
+### Fixed
+
+- The list preview reads a markdown table as its cells instead of showing pipes and the separator row (#62).
+
 ## [0.1.43] - 2026-12-25
 
 ### Fixed
