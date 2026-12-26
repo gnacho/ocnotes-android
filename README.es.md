@@ -9,7 +9,7 @@
 
 Cliente Android nativo de [ocnotes](https://github.com/gnacho/ocnotes), la app de notas para OpenCloud.
 
-Kotlin + Jetpack Compose + MVVM. Usa la [API REST v1.4 de Nextcloud Notes](https://nextcloud.github.io/notes/), que ocnotes implementa, así que funciona con ocnotes y con cualquier servidor de Nextcloud Notes.
+Kotlin + Jetpack Compose + MVVM. Usa la [API REST v1.4 de Nextcloud Notes](https://github.com/nextcloud/notes/blob/main/docs/api/v1.md), que ocnotes implementa, así que funciona con ocnotes y con cualquier servidor de Nextcloud Notes.
 
 <p align="center">
   <picture>
