@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.45] - 2026-12-27
+
+### Fixed
+
+- The release APK no longer carries Google's dependency metadata, an encrypted blob in the signing block that only Google Play can read (#68).
+
 ## [0.1.44] - 2026-12-25
 
 ### Fixed
