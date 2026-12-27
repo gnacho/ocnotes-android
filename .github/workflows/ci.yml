@@ -20,6 +20,33 @@ permissions:
   contents: read
 
 jobs:
+  # This file was current when the check was added, and that was luck rather than
+  # process: its twin, ocphotos-android, stopped at 0.2.2 while the app shipped
+  # 0.2.19, sixteen cuts later (#73). A changelog nobody verifies rots, so this
+  # job needs no toolchain and answers in seconds instead of waiting on Gradle.
+  changelog:
+    name: Changelog covers the current version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: The version in build.gradle.kts has a dated entry
+        run: |
+          version=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -1)
+          if [ -z "$version" ]; then
+            echo "could not read versionName from app/build.gradle.kts" >&2
+            exit 1
+          fi
+          escaped=$(printf '%s' "$version" | sed 's/\./\\./g')
+          # The date is part of the check: an entry added at cut time carries one,
+          # an entry copied from [Unreleased] in a hurry tends not to.
+          if ! grep -qE "^## \[$escaped\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$" CHANGELOG.md; then
+            echo "CHANGELOG.md has no dated entry for $version" >&2
+            echo "expected a line reading: ## [$version] - YYYY-MM-DD" >&2
+            exit 1
+          fi
+          echo "CHANGELOG.md covers $version"
+
   test:
     name: Unit tests
     runs-on: ubuntu-latest
