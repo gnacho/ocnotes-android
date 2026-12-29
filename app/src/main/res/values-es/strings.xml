@@ -34,6 +34,7 @@
     <string name="login_submitting">Iniciando sesión…</string>
     <string name="login_save_token">Guardar token</string>
     <string name="login_saving">Guardando…</string>
+    <string name="login_local_network_denied">El acceso a la red local está bloqueado. Permítelo para ocnotes en los ajustes de Android para conectar con un servidor en tu Wi-Fi.</string>
 
     <!-- Note list -->
     <string name="notes_empty">No hay notas</string>
