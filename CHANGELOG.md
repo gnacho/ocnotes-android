@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.46] - 2026-12-29
+
+### Fixed
+
+- Signing in to a server on the local network timed out on Android 17 because the app did not declare or request the local network permission (#75).
+
 ## [0.1.45] - 2026-12-27
 
 ### Fixed
