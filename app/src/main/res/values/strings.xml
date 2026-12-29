@@ -36,6 +36,7 @@
     <string name="login_submitting">Signing in…</string>
     <string name="login_save_token">Save token</string>
     <string name="login_saving">Saving…</string>
+    <string name="login_local_network_denied">Local network access is blocked. Allow it for ocnotes in Android settings to reach a server on your Wi-Fi.</string>
 
     <!-- Note list -->
     <string name="notes_empty">No notes</string>

@@ -1,5 +1,14 @@
 package app.ocnotes.ui.login
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import app.ocnotes.ui.needsLocalNetworkPermission
 import app.ocnotes.ui.text
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
@@ -65,10 +74,23 @@ fun LoginScreen(
     val dark = scheme.background.luminance() < 0.5f
     val gradientTop = if (dark) Color(0xFF173239) else Color(0xFFDCEBF2)
     val focus = LocalFocusManager.current
+    val context = LocalContext.current
+    var localNetworkDenied by remember { mutableStateOf(false) }
+    val localNetworkLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        localNetworkDenied = !granted
+        if (granted) onLogin()
+    }
 
     fun submit() {
         focus.clearFocus()
-        onLogin()
+        if (needsLocalNetworkPermission(context)) {
+            localNetworkLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+        } else {
+            localNetworkDenied = false
+            onLogin()
+        }
     }
 
     Box(
@@ -176,6 +198,15 @@ fun LoginScreen(
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                             )
                         }
+                    }
+
+                    if (localNetworkDenied) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            text = stringResource(R.string.login_local_network_denied),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.error,
+                        )
                     }
 
                     Spacer(Modifier.height(20.dp))

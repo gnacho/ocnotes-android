@@ -29,6 +29,7 @@ import app.ocnotes.data.settings.AppSettings
 import app.ocnotes.data.settings.NoteOpenMode
 import app.ocnotes.data.settings.ThemeMode
 import app.ocnotes.sync.SyncScheduler
+import app.ocnotes.ui.RequestLocalNetworkPermission
 import app.ocnotes.ui.editor.NoteEditorScreen
 import app.ocnotes.ui.editor.NoteEditorViewModel
 import app.ocnotes.ui.list.NotesCounts
@@ -91,6 +92,7 @@ class MainActivity : ComponentActivity() {
             -1L
         }
         setContent {
+            RequestLocalNetworkPermission()
             val settings by settingsViewModel.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
             val darkTheme = when (settings.theme) {
                 ThemeMode.DARK -> true
