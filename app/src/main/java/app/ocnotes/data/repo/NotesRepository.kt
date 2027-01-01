@@ -10,9 +10,14 @@ import app.ocnotes.data.remote.dto.UpdateNoteRequest
 import app.ocnotes.data.session.Session
 import app.ocnotes.data.session.SessionStore
 import app.ocnotes.data.toEntity
+import app.ocnotes.sync.Conflict
 import app.ocnotes.sync.SyncEngine
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import retrofit2.HttpException
 
 // The Notes API derives the list title from the first line of the content. We
@@ -32,8 +37,21 @@ class AuthExpiredException : Exception("Session expired")
 class NotesRepository(
     private val sessionStore: SessionStore,
     private val noteDao: NoteDao,
+    private val copySuffix: () -> String = { "conflicted copy" },
     private val apiFactory: (Session) -> NotesApi,
 ) {
+    // One at a time: two of them would send the same pending edit twice.
+    private val syncLock = Mutex()
+
+    private val _conflict = MutableStateFlow<Conflict?>(null)
+
+    // The last conflict, until the UI has shown it.
+    val conflict: StateFlow<Conflict?> = _conflict
+
+    fun conflictShown() {
+        _conflict.value = null
+    }
+
     val session: Flow<Session?> = sessionStore.session
 
     sealed interface LoginResult {
@@ -71,13 +89,21 @@ class NotesRepository(
         clearLocalData()
     }
 
-    suspend fun sync() {
+    suspend fun sync(): Unit = syncLock.withLock {
         val session = sessionStore.session.first() ?: return
-        val engine = SyncEngine(apiFactory(session), noteDao)
+        val engine = engine(session)
         try {
-            engine.pushPending()
+            // A note that the server rejects must not stop the download.
+            val pushError = try {
+                engine.pushPending()
+                null
+            } catch (e: HttpException) {
+                if (e.code() == 401) throw e
+                e
+            }
             val hasNotes = noteDao.getHighestModified() != null
             if (hasNotes) engine.incrementalSync() else engine.initialSync()
+            pushError?.let { throw it }
         } catch (e: HttpException) {
             throw e.authAware()
         }
@@ -85,14 +111,21 @@ class NotesRepository(
 
     // Pushes queued edits/deletes without pulling. Used after a save so the
     // server receives the change promptly; failures keep the local queue.
-    suspend fun pushPending() {
+    // `onConflict` tells an open editor that its text has moved to a copy.
+    suspend fun pushPending(onConflict: (Conflict) -> Unit = {}): Unit = syncLock.withLock {
         val session = sessionStore.session.first() ?: return
         try {
-            SyncEngine(apiFactory(session), noteDao).pushPending()
+            engine(session, onConflict).pushPending()
         } catch (e: HttpException) {
             throw e.authAware()
         }
     }
+
+    private fun engine(session: Session, onConflict: (Conflict) -> Unit = {}) =
+        SyncEngine(apiFactory(session), noteDao, copySuffix()) {
+            _conflict.value = it
+            onConflict(it)
+        }
 
     // Notes that exist only on this device (edited or deleted while offline).
     // A logout wipes the local database, so the UI asks before losing them.
@@ -115,26 +148,34 @@ class NotesRepository(
         return entity
     }
 
-    suspend fun updateNote(id: Long, title: String, content: String, category: String) {
-        val current = noteDao.getByIdOnce(id) ?: return
-        noteDao.upsert(
-            current.copy(
-                title = title.ifBlank { deriveTitle(content) },
-                content = content,
-                category = category,
-                dirty = true,
-            )
-        )
+    // Saves what the editor changed in [opened], the note as it was loaded there.
+    // A sync may have stored a newer version since then. The text is then kept as
+    // an edit of the version it was written on, so the next push sees the conflict.
+    suspend fun updateNote(opened: NoteEntity, title: String, content: String, category: String): NoteEntity? {
+        val newTitle = title.ifBlank { deriveTitle(content) }
+        val textEdited = newTitle != opened.title || content != opened.content
+        val stored = noteDao.edit(opened.id) { row ->
+            val withCategory = if (category == opened.category) row else row.edited().copy(category = category)
+            when {
+                !textEdited -> withCategory
+                row.sameText(opened) -> withCategory.edited(newTitle, content)
+                else -> withCategory.edited(newTitle, content).copy(
+                    etag = opened.etag,
+                    baseTitle = opened.title,
+                    baseContent = opened.content,
+                )
+            }
+        }
+        // Deleted elsewhere while it was open: what was written becomes a new note.
+        return stored ?: if (textEdited) createNote(newTitle, content, category) else null
     }
 
     suspend fun setFavorite(id: Long, favorite: Boolean) {
-        val current = noteDao.getByIdOnce(id) ?: return
-        noteDao.upsert(current.copy(favorite = favorite, dirty = true))
+        noteDao.edit(id) { it.edited().copy(favorite = favorite) }
     }
 
     suspend fun deleteNote(id: Long) {
-        val current = noteDao.getByIdOnce(id) ?: return
-        noteDao.upsert(current.copy(deleted = true))
+        noteDao.edit(id) { it.copy(deleted = true) }
     }
 
     suspend fun trash(): List<NoteDto> {

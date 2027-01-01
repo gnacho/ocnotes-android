@@ -2,6 +2,7 @@ package app.ocnotes.di
 
 import android.content.Context
 import androidx.room.Room
+import app.ocnotes.R
 import app.ocnotes.data.local.OcnotesDatabase
 import app.ocnotes.data.remote.ApiClient
 import app.ocnotes.data.remote.Credentials
@@ -29,7 +30,7 @@ class AppContainer(context: Context) {
         appContext,
         OcnotesDatabase::class.java,
         "ocnotes.db",
-    ).build()
+    ).addMigrations(OcnotesDatabase.MIGRATION_1_2).build()
 
     private val dataStoreSessionStore = DataStoreSessionStore(appContext)
     val sessionStore: SessionStore = dataStoreSessionStore
@@ -39,6 +40,7 @@ class AppContainer(context: Context) {
     val repository: NotesRepository = NotesRepository(
         sessionStore = sessionStore,
         noteDao = database.noteDao(),
+        copySuffix = { appContext.getString(R.string.conflicted_copy) },
         apiFactory = { session ->
             ApiClient.create(session.baseUrl) { Credentials(session.username, session.token) }
         },

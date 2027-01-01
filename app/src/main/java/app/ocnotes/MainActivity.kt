@@ -204,6 +204,13 @@ class MainActivity : ComponentActivity() {
             updateViewModel.messageShown()
         }
 
+        val conflict by repository.conflict.collectAsStateWithLifecycle()
+        LaunchedEffect(conflict) {
+            val title = conflict?.copy?.title ?: return@LaunchedEffect
+            Toast.makeText(this@MainActivity, getString(R.string.note_conflict, title), Toast.LENGTH_LONG).show()
+            repository.conflictShown()
+        }
+
         LaunchedEffect(settings.syncIntervalMinutes, settings.backgroundSync, settings.wifiOnly) {
             SyncScheduler.schedule(
                 context = this@MainActivity,

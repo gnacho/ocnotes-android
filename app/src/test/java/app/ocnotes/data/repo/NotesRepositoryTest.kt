@@ -95,7 +95,7 @@ class NotesRepositoryTest {
         val dao = FakeNoteDao().apply { notes.add(note(1, content = "old")) }
         val repo = repo(sessionStore, dao)
 
-        repo.updateNote(1, "hello", "new body", "cat")
+        repo.updateNote(dao.notes.first(), "hello", "new body", "cat")
 
         val stored = dao.notes.first { it.id == 1L }
         assertEquals("new body", stored.content)

@@ -2,7 +2,9 @@ package app.ocnotes.ui.editor
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.ocnotes.data.local.NoteEntity
 import app.ocnotes.data.repo.NotesRepository
+import app.ocnotes.sync.Conflict
 import app.ocnotes.ui.UiError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +24,9 @@ class NoteEditorViewModel(
 ) : ViewModel() {
     val isNew: Boolean = noteId == null
     private var currentId: Long? = noteId
+
+    // The note as it was loaded, to know what was edited and on which version.
+    private var opened: NoteEntity? = null
 
     private val _title = MutableStateFlow("")
     private val _content = MutableStateFlow("")
@@ -55,6 +60,7 @@ class NoteEditorViewModel(
         val id = currentId ?: return
         viewModelScope.launch {
             repository.getNote(id)?.let { note ->
+                opened = note
                 _title.value = note.title
                 _content.value = note.content
                 _category.value = note.category
@@ -103,7 +109,8 @@ class NoteEditorViewModel(
     fun save() = persist(close = true)
 
     // Persists the current title/content/category. For a new note it creates it
-    // on the first non-empty persist. `close` navigates back once stored.
+    // on the first non-empty persist. `close` navigates back once stored. An
+    // existing note is only stored if something was edited.
     fun persist(close: Boolean = false) {
         if (_busy.value) return
         viewModelScope.launch {
@@ -117,9 +124,15 @@ class NoteEditorViewModel(
                     }
                     val created = repository.createNote(_title.value, _content.value, _category.value)
                     currentId = created.id
+                    opened = created
                 } else {
-                    repository.updateNote(id, _title.value, _content.value, _category.value)
-                    runCatching { repository.pushPending() }
+                    opened?.let { note ->
+                        val stored = repository.updateNote(note, _title.value, _content.value, _category.value)
+                        opened = stored ?: note
+                        currentId = stored?.id ?: id
+                    }
+                    runCatching { repository.pushPending(::followCopy) }
+                    refreshOpened()
                 }
                 if (close) _closed.value = true
             } catch (e: Exception) {
@@ -128,6 +141,23 @@ class NoteEditorViewModel(
                 _busy.value = false
             }
         }
+    }
+
+    // The text went to a copy because the note changed elsewhere: go on there.
+    private fun followCopy(conflict: Conflict) {
+        if (conflict.noteId != currentId) return
+        if (_title.value == opened?.title) _title.value = conflict.copy.title
+        currentId = conflict.copy.id
+        opened = conflict.copy
+    }
+
+    // After a push the row has a new etag, and maybe another title.
+    private suspend fun refreshOpened() {
+        val before = opened ?: return
+        val row = repository.getNote(before.id) ?: return
+        if (row.content != before.content) return
+        if (_title.value == before.title) _title.value = row.title
+        opened = row
     }
 
     fun delete() {
