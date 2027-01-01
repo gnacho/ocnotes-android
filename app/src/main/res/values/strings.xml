@@ -23,6 +23,8 @@
     <string name="error_delete_failed">Couldn\'t delete the note</string>
     <string name="error_action_failed">Couldn\'t complete the action</string>
     <string name="error_with_detail">%1$s: %2$s</string>
+    <string name="conflicted_copy">conflicted copy</string>
+    <string name="note_conflict">This note was also changed on another device. Your text is now in \"%1$s\".</string>
 
     <!-- Login -->
     <string name="login_subtitle">Your notes on OpenCloud</string>

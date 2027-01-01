@@ -21,6 +21,8 @@
     <string name="error_delete_failed">No se pudo borrar la nota</string>
     <string name="error_action_failed">No se pudo completar la operación</string>
     <string name="error_with_detail">%1$s: %2$s</string>
+    <string name="conflicted_copy">copia en conflicto</string>
+    <string name="note_conflict">Esta nota también se cambió en otro dispositivo. Tu texto está ahora en \"%1$s\".</string>
 
     <!-- Login -->
     <string name="login_subtitle">Tus notas en OpenCloud</string>

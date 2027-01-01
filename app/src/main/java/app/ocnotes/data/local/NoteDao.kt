@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -44,4 +45,34 @@ interface NoteDao {
 
     @Query("DELETE FROM note")
     suspend fun clear()
+
+    // Changes the row as it is now, so a sync that ends at the same time cannot
+    // be overwritten with an older copy of it. Returns the row that was stored.
+    @Transaction
+    suspend fun edit(id: Long, change: (NoteEntity) -> NoteEntity): NoteEntity? {
+        val current = getByIdOnce(id) ?: return null
+        return change(current).also { if (it != current) upsert(it) }
+    }
+
+    // Stores what the server sent, except where there is a local change that it
+    // does not have yet.
+    @Transaction
+    suspend fun upsertFromServer(notes: List<NoteEntity>) {
+        upsertAll(notes.filter { note -> getByIdOnce(note.id).let { it == null || !(it.dirty || it.deleted) } })
+    }
+
+    // Puts the local text of a note in its copy, and the version of the server
+    // (null if the note is gone) in the original. Returns the copy.
+    @Transaction
+    suspend fun moveToCopy(sent: NoteEntity, copy: NoteEntity, server: NoteEntity?): NoteEntity {
+        val row = getByIdOnce(sent.id)
+        // Typed while the copy was being created.
+        val stored = if (row == null || row.sameText(sent)) copy else copy.edited(
+            title = if (row.title == sent.title) copy.title else row.title,
+            content = row.content,
+        )
+        upsert(stored)
+        if (server != null) upsert(server) else deleteByIds(listOf(sent.id))
+        return stored
+    }
 }

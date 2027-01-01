@@ -25,4 +25,18 @@ data class NoteEntity(
     val dirty: Boolean = false,
     // Tombstone: true when pending a server-side delete.
     val deleted: Boolean = false,
-)
+    // Title and content of the server version that a local edit started from.
+    // Null without a local edit, or when it was made by an older version.
+    val baseTitle: String? = null,
+    val baseContent: String? = null,
+) {
+    fun edited(title: String = this.title, content: String = this.content): NoteEntity = copy(
+        title = title,
+        content = content,
+        dirty = true,
+        baseTitle = if (dirty) baseTitle else this.title,
+        baseContent = if (dirty) baseContent else this.content,
+    )
+
+    fun sameText(other: NoteEntity): Boolean = title == other.title && content == other.content
+}
